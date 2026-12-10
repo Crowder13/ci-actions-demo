@@ -1,0 +1,46 @@
+name: JUnit Summary
+description: 把 JUnit XML 渲染成 GitHub Actions job summary；不需要 token、不调 API、无第三方依赖。
+author: HYGON-AI
+
+# 用法（各仓库 PR 单测 job 里）：
+#   - name: 渲染测试结果摘要
+#     if: always()
+#     uses: HYGON-AI/ci-actions/junit-summary@v1
+#     with:
+#       files: reports/junit.xml
+#       title: PR 测试结果（pytest）
+#
+# 前置条件：
+#   - 测试框架已输出 JUnit XML（pytest 建议 -o junit_family=xunit1）；
+#   - 运行环境里有 python3（本组织的 DTK 镜像自带 3.12）；
+#   - 调用方 job 需要 `permissions: contents: read`（其实不申请也行，本 action 不用任何权限）。
+
+inputs:
+  files:
+    description: JUnit XML 路径或 glob（多行可用换行分隔）
+    required: false
+    default: reports/junit.xml
+  title:
+    description: 摘要标题
+    required: false
+    default: 单元测试结果
+  summary_file:
+    description: 覆盖 $GITHUB_STEP_SUMMARY（一般不用填）
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: 渲染并写入 job summary
+      shell: bash
+      env:
+        JUNIT_FILES: ${{ inputs.files }}
+        SUMMARY_TITLE: ${{ inputs.title }}
+        SUMMARY_FILE: ${{ inputs.summary_file }}
+      run: |
+        set -euo pipefail
+        if [ -n "${SUMMARY_FILE}" ]; then
+          export GITHUB_STEP_SUMMARY="${SUMMARY_FILE}"
+        fi
+        python3 "${GITHUB_ACTION_PATH}/junit_summary.py"
